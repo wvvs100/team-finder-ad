@@ -66,3 +66,8 @@
 .projects-grid-single {
     grid-template-columns: 1fr;
 }
+
+.profile-section { background: white; border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin: 20px 0; }
+.profile-section h3 { margin-top: 0; }
+.profile-header, .profile-actions, .profile-contacts { flex-wrap: wrap; }
+.profile-actions { min-width: 0; }

@@ -1,63 +1,26 @@
 <script>
-  document.addEventListener("DOMContentLoaded", () => {
-    const isFavoritesPage = document.body.dataset.page === "favorites";
-
-    document.querySelectorAll(".project-fav-icon").forEach(button => {
-      button.addEventListener("click", async (e) => {
-        e.preventDefault();
-
-        const projectId = button.dataset.projectId;
-        const isFav = button.dataset.fav === "true";
-        const response = await fetch(`/projects/${projectId}/toggle-favorite/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": getCookie("csrftoken")
-          },
-          body: JSON.stringify({})
+document.addEventListener("click", async event => {
+    const button = event.target.closest("button.project-fav-icon");
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try {
+        const response = await fetch(`/projects/${button.dataset.projectId}/toggle-favorite/`, {
+            method: "POST", headers: {"X-CSRFToken": window.getCookie("csrftoken")}
         });
-
-        if (response.ok) {
-          if (isFavoritesPage && isFav) {
-            const card = button.closest(".project-card");
-            card.remove();
-
-            if (document.querySelectorAll(".project-card").length === 0) {
-              const emptyBlock = document.querySelector("#empty-favorite-template");
-              if (emptyBlock) {
-                emptyBlock.style.display = "block";
-              }
-            }
-          } else {
-            if (isFav) {
-              button.classList.remove("favorite");
-              button.classList.add("not-favorite");
-              button.dataset.fav = "false";
-            } else {
-              button.classList.remove("not-favorite");
-              button.classList.add("favorite");
-              button.dataset.fav = "true";
-            }
-          }
-        } else {
-          alert("Ошибка при обновлении избранного");
+        if (!response.ok) throw new Error();
+        const {favorited} = await response.json();
+        if (document.body.dataset.page === "favorites" && !favorited) {
+            location.reload();
+            return;
         }
-      });
-    });
-  });
-
-  function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== "") {
-      const cookies = document.cookie.split(";");
-      for (let i = 0; i < cookies.length; i++) {
-        const cookie = cookies[i].trim();
-        if (cookie.substring(0, name.length + 1) === name + "=") {
-          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-          break;
-        }
-      }
+        button.classList.toggle("favorite", favorited);
+        button.classList.toggle("not-favorite", !favorited);
+        button.setAttribute("aria-pressed", String(favorited));
+        button.title = favorited ? "Убрать из избранного" : "Добавить в избранное";
+    } catch {
+        window.toast("Не удалось обновить избранное", {type: "error"});
+    } finally {
+        button.disabled = false;
     }
-    return cookieValue;
-  }
+});
 </script>

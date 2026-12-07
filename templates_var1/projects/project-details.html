@@ -4,6 +4,7 @@
 {% block title %}{{ project.name }}{% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/skills.css' %}">
 <link rel="stylesheet" href="{% static 'css/project_details.css' %}">
 {% endblock %}
 
@@ -36,6 +37,25 @@
                     {% endif %}
                 </span>
             </div>
+            <div class="project-tools">
+            {% if user.is_authenticated %}
+            <button
+                    class="black-button project-fav-icon {% if project.is_favorite %}favorite{% else %}not-favorite{% endif %}"
+                    data-project-id="{{ project.id }}"
+                    data-fav="{% if project.is_favorite %}true{% else %}false{% endif %}"
+                    title="Добавить в избранное"
+            >
+                {% include 'includes/svg/heart.html' %}
+            </button>
+            {% else %}
+            <a href="{% url 'users:login' %}?next={{ request.path|urlencode }}" aria-label="Войти, чтобы добавить в избранное" class="guest-heart">{% include 'includes/svg/heart.html' %}</a>
+            {% endif %}
+            <a href="#"
+               class="black-button black-button-share share-button"
+               data-url="/projects/{{ project.id }}">
+                {% include 'includes/svg/share.html' %}
+            </a>
+            </div>
         </div>
 
         <div class="project-card-body">
@@ -50,21 +70,6 @@
                 {% endif %}
         </div>
         <div class="project-actions">
-            {% if user.is_authenticated %}
-            <button
-                    class="black-button project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
-                    data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
-                    title="Добавить в избранное"
-            >
-                {% include 'includes/svg/heart.html' %}
-            </button>
-            {% endif %}
-            <a href="#"
-               class="black-button black-button-share share-button"
-               data-url="/projects/{{ project.id }}">
-                {% include 'includes/svg/share.html' %}
-            </a>
             {% if user.id == project.owner.id %}
                 <a href="/projects/{{ project.id }}/edit" class="black-button">
                     {% include 'includes/svg/pen.html' %}
@@ -76,7 +81,7 @@
                     </button>
                 {% endif %}
             {% else %}
-                {% if user.is_authenticated %}
+                {% if user.is_authenticated and project.status == "open" or request.user in project.participants.all %}
                     <button id="participate-btn" class="black-button"
                             data-project="{{ project.id }}"
                             data-user-id="{{ request.user.id }}"
@@ -95,6 +100,32 @@
 
     </div>
 
+{% if project.skills.all or request.user.id == project.owner_id %}
+    <div class="project-skills">
+        <h3>Необходимые навыки</h3>
+        <div id="skills-container" class="skills-container" data-project-id="{{ project.id }}">
+            {% for skill in project.skills.all %}
+                <span class="skill-chip" data-id="{{ skill.id }}">
+                    {{ skill.name }}
+                    {% if project.owner.id == request.user.id %}
+                        <button type="button" class="remove-skill-btn" aria-label="Удалить" title="Удалить">×</button>
+                    {% endif %}
+                </span>
+            {% empty %}
+                <span class="skill-empty">Навыки не указаны</span>
+            {% endfor %}
+
+            {% if project.owner.id == request.user.id %}
+                <button type="button" id="add-skill-btn" class="add-skill-btn">+ Добавить навык</button>
+            {% endif %}
+        </div>
+        <div id="skill-input-wrapper" class="skill-input-wrapper hidden">
+            <input type="text" id="skill-input" placeholder="Введите навык..." autocomplete="off"/>
+            <ul id="skill-suggestions" class="skill-suggestions hidden"></ul>
+        </div>
+    </div>
+
+{% endif %}
     <div class="project-participants-card">
     <h3>Участники проекта (<span id="participants-count" style="display:inline">{{ project.participants.all|length }}</span>)</h3>
     <div id="participants-list" class="participants-list">

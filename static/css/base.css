@@ -113,3 +113,5 @@ span svg {
 .black-button-share svg {
     margin: 0;
 }
+.share-link { position: fixed; top: 12px; right: 12px; z-index: 100; width: min(350px, 85vw); padding: 12px; }
+.guest-heart { display: inline-flex; align-items: center; padding: 5px; }

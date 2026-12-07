@@ -55,6 +55,12 @@
             </div>
         </div>
 
+        <div class="form-field">{{ form.email.label_tag }}{{ form.email }}</div>
+        <div class="form-field">
+            {{ form.skill_names.label_tag }}{{ form.skill_names }}
+            <datalist id="skill-options"></datalist>
+        </div>
+        <script src="{% static 'js/profile-skills.js' %}" defer></script>
         {% if form.errors %}
         <div class="form-errors">
             {% for field, errors in form.errors.items %}

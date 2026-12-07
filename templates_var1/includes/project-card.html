@@ -4,11 +4,13 @@
     <div class="project-card-header-title">
         <div class="project-card-header">
             <div class="project-owner-grid">
+                <a href="/users/{{ project.owner_id }}/" aria-label="Профиль автора">
                 {% if project.owner.avatar %}
                     <img src="{{ project.owner.avatar.url }}" alt="Аватар" class="avatar">
                 {% else %}
                     <img src="{% static 'images/default-avatar.png' %}" alt="Аватар по умолчанию" class="avatar">
                 {% endif %}
+                </a>
                 <div class="project-owner">
                     <a href="/users/{{ project.owner.id }}">{{ project.owner.name }} {{ project.owner.surname }}</a>
                     <small class="project-date">{{ project.created_at|date:"d.m.Y" }}</small>
@@ -16,13 +18,15 @@
             </div>
             {% if user.is_authenticated %}
             <button
-                    class="project-fav-icon {% if project in user.favorites.all %}favorite{% else %}not-favorite{% endif %}"
+                    class="project-fav-icon {% if project.is_favorite %}favorite{% else %}not-favorite{% endif %}"
                     data-project-id="{{ project.id }}"
-                    data-fav="{% if project in user.favorites.all %}true{% else %}false{% endif %}"
+                    data-fav="{% if project.is_favorite %}true{% else %}false{% endif %}"
                     title="Добавить в избранное"
             >
                 {% include 'includes/svg/heart.html' %}
             </button>
+            {% else %}
+            <a href="{% url 'users:login' %}?next={{ request.path|urlencode }}" aria-label="Войти, чтобы добавить в избранное" class="guest-heart">{% include 'includes/svg/heart.html' %}</a>
             {% endif %}
         </div>
 
@@ -41,7 +45,7 @@
                 {{ project.status }}
             {% endif %}
         </span>
-        {% with count=project.participants.count %}
+        {% with count=project.member_count %}
         <div class="project-participants">
             {% include 'includes/svg/participants.html' %}
             {{ count }}
