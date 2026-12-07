@@ -1,4 +1,3 @@
-<script>
 document.addEventListener("click", async event => {
     const button = event.target.closest("button.project-fav-icon");
     if (!button || button.disabled) return;
@@ -23,4 +22,3 @@ document.addEventListener("click", async event => {
         button.disabled = false;
     }
 });
-</script>
