@@ -2,33 +2,50 @@
 
 Учебная платформа для поиска команды в pet-проект. Вариант 1 включает личное избранное и четыре фильтра участников. В профиле и на странице проекта можно добавлять навыки с автодополнением. Интерфейс на русском языке, даты отображаются по Москве.
 
-## Локальный запуск
+## Запуск после клонирования
 
-Нужны Python 3.12 и Docker с Compose. В корне репозитория создайте окружение и установите зависимости.
+Откройте терминал в папке проекта и запустите Docker Desktop или Docker Engine с плагином Compose. При первом запуске скопируйте настройки для локальной разработки.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env_example .env
+cp -n .env_example .env
+docker compose up -d --build --wait
+docker compose exec web python manage.py seed_demo
 ```
 
-В Windows для активации используйте `.venv\Scripts\Activate.ps1`. При настройке нового экземпляра задайте в `.env` свои значения `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD`. Если файл уже существует, сохраните настройки действующей базы. Запустите PostgreSQL и дождитесь его готовности.
+В PowerShell для копирования используйте `if (!(Test-Path .env)) { Copy-Item .env_example .env }`. Веб-контейнер применяет миграции при старте. Команда запуска дождётся готовности базы и главной страницы.
+
+Откройте [TeamFinder](http://localhost:8000/). Демо-вход — `maria@yandex.ru`, пароль `password`. В каталоге 13 проектов трёх авторов. На второй странице находится один проект. В избранном Марии есть проект Алексея, в котором она участвует.
+
+Для остановки выполните `docker compose down`, для повторного запуска — `docker compose up -d`. База и аватары хранятся в именованных томах. Если порт 8000 занят, задайте в `.env` значение `WEB_PORT=8001` и откройте сайт на порту 8001.
+
+## Проверка в Docker
 
 ```bash
+docker compose exec web python manage.py check
+docker compose exec web python manage.py makemigrations --check --dry-run
+docker compose exec web python manage.py test
+```
+
+## Запуск Django из виртуального окружения
+
+Для работы с исходниками нужен Python 3.12. Используйте этот способ с PostgreSQL из Compose или с уже настроенной локальной базой. Скопируйте пример настроек при первом запуске.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp -n .env_example .env
 docker compose up -d --wait db
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
 ```
 
-Откройте [TeamFinder](http://localhost:8000/). Для входа в демо используйте `maria@yandex.ru` и пароль `password`. Команда `seed_demo` создаёт три обычных аккаунта и 13 проектов для проверки обеих страниц каталога. Мария участвует в проекте Алексея и добавила его в избранное.
-
-Данные PostgreSQL сохраняются в томе `postgres_data`, аватары — в `media/avatars/`. По умолчанию Compose открывает PostgreSQL на локальном порту 5436. Можно использовать действующий сервер PostgreSQL, указав параметры подключения в `.env` и пропустив команду Docker.
+В Windows окружение активируется командой `.venv\Scripts\Activate.ps1`. Для собственной PostgreSQL укажите параметры подключения в `.env` и пропустите запуск контейнера базы. При запуске через Python аватары записываются в `media/avatars/`.
 
 ## Администрирование и проверка
 
-Для отдельной учётной записи администратора выполните `python manage.py createsuperuser`, затем войдите в [панель администрирования](http://localhost:8000/admin/). В ней можно управлять проектами, блокировать пользователей и менять их пароли.
+Для отдельной учётной записи администратора выполните `docker compose exec web python manage.py createsuperuser` в Docker или `python manage.py createsuperuser` в виртуальном окружении, затем войдите в [панель администрирования](http://localhost:8000/admin/). В ней можно управлять проектами, блокировать пользователей и менять их пароли.
 
 ```bash
 python manage.py check

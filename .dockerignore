@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!manage.py
+!team_finder/
+!team_finder/**
+!projects/
+!projects/**
+!users/
+!users/**
+!static/
+!static/**
+!templates/
+!templates/**
+**/__pycache__/
+**/*.pyc
