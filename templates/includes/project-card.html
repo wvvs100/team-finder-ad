@@ -37,13 +37,7 @@
 
     <div class="project-card-footer">
         <span class="project-status-black">
-            {% if project.status == "open" %}
-                Открыт
-            {% elif project.status == "closed" %}
-                Закрыт
-            {% else %}
-                {{ project.status }}
-            {% endif %}
+            {{ project.get_status_display }}
         </span>
         {% with count=project.member_count %}
         <div class="project-participants">

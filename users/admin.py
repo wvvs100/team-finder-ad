@@ -1,20 +1,11 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 
-from .models import Skill, User
+from .forms import ChangeUserForm, CreateUserForm
+from .models import Skill
 
-
-class CreateUserForm(AdminUserCreationForm):
-    class Meta(AdminUserCreationForm.Meta):
-        model = User
-        fields = ("email", "name", "surname")
-
-
-class ChangeUserForm(UserChangeForm):
-    class Meta(UserChangeForm.Meta):
-        model = User
-        fields = "__all__"
+User = get_user_model()
 
 
 @admin.register(User)
@@ -50,4 +41,8 @@ class TeamFinderUserAdmin(UserAdmin):
     filter_horizontal = ("groups", "user_permissions", "skills", "favorites")
 
 
-admin.site.register(Skill)
+@admin.register(Skill)
+class SkillAdmin(admin.ModelAdmin):
+    list_display = ("name", "pk")
+    search_fields = ("name",)
+    list_filter = ("project__status",)

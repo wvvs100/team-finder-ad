@@ -1,31 +1,24 @@
+from http import HTTPStatus
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Value
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
+from team_finder.constants import PROJECT_CLOSED
+from team_finder.service import paginate
+
 from .forms import ProjectForm
 from .models import Project
-
-
-def cards(user):
-    favorite = (
-        Exists(user.favorites.filter(pk=OuterRef("pk"))) if user.is_authenticated else Value(False)
-    )
-    return (
-        Project.objects.select_related("owner")
-        .annotate(is_favorite=favorite, member_count=Count("participants"))
-        .order_by("-created_at", "-pk")
-    )
+from .service import cards
 
 
 @ensure_csrf_cookie
 def project_list(request):
-    page = Paginator(cards(request.user), 12).get_page(request.GET.get("page"))
+    page = paginate(request, cards(request.user))
     return render(
         request, "projects/project_list.html", {"projects": page.object_list, "page_obj": page}
     )
@@ -39,68 +32,70 @@ def favorites(request):
 
 
 @ensure_csrf_cookie
-def detail(request, pk):
+def detail(request, project_id):
     project = get_object_or_404(
-        cards(request.user).prefetch_related("participants", "skills"), pk=pk
+        cards(request.user).prefetch_related("participants", "skills"), pk=project_id
     )
     return render(request, "projects/project-details.html", {"project": project})
 
 
 @login_required
 @transaction.atomic
-def edit(request, pk=None):
+def edit(request, project_id=None):
     project = (
-        get_object_or_404(Project.objects.select_for_update(), pk=pk)
-        if pk
+        get_object_or_404(Project.objects.select_for_update(), pk=project_id)
+        if project_id is not None
         else Project(owner=request.user)
     )
     if project.owner_id != request.user.pk:
         raise PermissionDenied
-    form = ProjectForm(request.POST if request.method == "POST" else None, instance=project)
-    if request.method == "POST" and form.is_valid():
+    form = ProjectForm(request.POST or None, instance=project)
+    if form.is_valid():
         form.save()
         project.participants.add(request.user)
         return redirect("projects:detail", project.pk)
-    return render(request, "projects/create-project.html", {"form": form, "is_edit": bool(pk)})
+    return render(
+        request, "projects/create-project.html", {"form": form, "is_edit": project_id is not None}
+    )
 
 
 @login_required
 @require_POST
 @transaction.atomic
-def complete(request, pk):
-    project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+def complete(request, project_id):
+    project = get_object_or_404(Project.objects.select_for_update(), pk=project_id)
     if project.owner_id != request.user.pk:
         raise PermissionDenied
-    if project.status != "open":
-        return JsonResponse({"error": "Проект уже закрыт"}, status=409)
-    project.status = "closed"
+    if not project.is_open:
+        return JsonResponse({"error": "Проект уже закрыт"}, status=HTTPStatus.CONFLICT)
+    project.status = PROJECT_CLOSED
     project.save(update_fields=["status"])
-    return JsonResponse({"status": "ok", "project_status": "closed"})
+    return JsonResponse({"status": "ok", "project_status": project.status})
 
 
 @login_required
 @require_POST
 @transaction.atomic
-def participate(request, pk):
-    project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
+def participate(request, project_id):
+    project = get_object_or_404(Project.objects.select_for_update(), pk=project_id)
     if project.owner_id == request.user.pk:
         raise PermissionDenied
     joined = project.participants.filter(pk=request.user.pk).exists()
     if joined:
         project.participants.remove(request.user)
-    elif project.status == "open":
+    elif project.is_open:
         project.participants.add(request.user)
     else:
-        return JsonResponse({"error": "Набор закрыт"}, status=409)
+        return JsonResponse({"error": "Набор закрыт"}, status=HTTPStatus.CONFLICT)
     return JsonResponse({"status": "ok", "participant": not joined})
 
 
 @login_required
 @require_POST
 @transaction.atomic
-def favorite(request, pk):
-    project = get_object_or_404(Project.objects.select_for_update(), pk=pk)
-    saved = request.user.favorites.filter(pk=pk).exists()
+def favorite(request, project_id):
+    project = get_object_or_404(Project.objects.select_for_update(), pk=project_id)
+    saved = request.user.favorites.filter(pk=project_id).exists()
     if saved:
         request.user.favorites.remove(project)
     else:

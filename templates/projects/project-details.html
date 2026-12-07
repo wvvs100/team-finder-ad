@@ -28,13 +28,7 @@
             </a>
             <div class="project-card-header-right">
                 <span class="project-status-black">
-                    {% if project.status == "open" %}
-                        Открыт
-                    {% elif project.status == "closed" %}
-                        Закрыт
-                    {% else %}
-                        {{ project.status }}
-                    {% endif %}
+                    {{ project.get_status_display }}
                 </span>
             </div>
             <div class="project-tools">
@@ -75,13 +69,13 @@
                     {% include 'includes/svg/pen.html' %}
                     Редактировать
                 </a>
-                {% if project.status == "open" %}
+                {% if project.is_open %}
                     <button class="black-button" id="complete-project-btn" data-id="{{ project.id }}">
                         Завершить проект
                     </button>
                 {% endif %}
             {% else %}
-                {% if user.is_authenticated and project.status == "open" or request.user in project.participants.all %}
+                {% if user.is_authenticated and project.is_open or request.user in project.participants.all %}
                     <button id="participate-btn" class="black-button"
                             data-project="{{ project.id }}"
                             data-user-id="{{ request.user.id }}"

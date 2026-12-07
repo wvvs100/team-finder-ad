@@ -220,3 +220,23 @@ class TeamFinderTests(TestCase):
         self.assertEqual(len(page), 12)
         self.assertEqual(page[0], User.objects.latest("pk"))
         self.assertEqual(self.client.get("/users/list/?page=2").context["page_obj"][0], self.owner)
+
+    def test_skill_name_limit(self):
+        self.client.force_login(self.owner)
+        url = f"/users/{self.owner.pk}/skills/add/"
+        name = "А" * 124
+        self.assertEqual(self.client.post(url, {"name": name}).status_code, 200)
+        self.assertEqual(self.client.post(url, {"name": name + "а"}).status_code, 400)
+        profile = {
+            "name": self.owner.name,
+            "surname": self.owner.surname,
+            "email": self.owner.email,
+            "phone": "89991234567",
+            "skill_names": name,
+        }
+        self.assertRedirects(
+            self.client.post("/users/edit-profile/", profile), f"/users/{self.owner.pk}/"
+        )
+        profile["skill_names"] += "а"
+        form = self.client.post("/users/edit-profile/", profile).context["form"]
+        self.assertIn("124", form.errors["skill_names"][0])

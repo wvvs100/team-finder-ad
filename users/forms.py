@@ -2,9 +2,27 @@ import re
 from urllib.parse import urlsplit
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.password_validation import validate_password
 
-from .models import Skill, User
+from team_finder.constants import SKILL_NAME_MAX_LENGTH
+
+from .models import Skill
+
+User = get_user_model()
+
+
+class CreateUserForm(AdminUserCreationForm):
+    class Meta(AdminUserCreationForm.Meta):
+        model = User
+        fields = ("email", "name", "surname")
+
+
+class ChangeUserForm(UserChangeForm):
+    class Meta(UserChangeForm.Meta):
+        model = User
+        fields = "__all__"
 
 
 class GithubForm(forms.ModelForm):
@@ -69,8 +87,10 @@ class ProfileForm(EmailForm, GithubForm):
 
     def clean_skill_names(self):
         names = [s.strip() for s in self.cleaned_data["skill_names"].split(",") if s.strip()]
-        if any(len(name) > 80 for name in names):
-            raise forms.ValidationError("Название навыка должно содержать до 80 символов.")
+        if any(len(name) > SKILL_NAME_MAX_LENGTH for name in names):
+            raise forms.ValidationError(
+                f"Название навыка должно содержать до {SKILL_NAME_MAX_LENGTH} символов."
+            )
         return names
 
     def save(self):
